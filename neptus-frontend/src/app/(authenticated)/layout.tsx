@@ -1,6 +1,6 @@
 "use client";
 
-import { ReactNode } from "react";
+import { ReactNode, useState } from "react";
 
 import AuthGuard from "@/components/AuthGuard";
 import InitialDataSync from "@/components/InitialDataSync";
@@ -12,6 +12,7 @@ import { usePropertyStore } from "@/stores/propertyStore";
 const LayoutAuthenticated = ({
   children,
 }: Readonly<{ children: ReactNode }>) => {
+  const [syncDismissed, setSyncDismissed] = useState(false);
   const { selectedPropertyId: propertyId } = usePropertyStore();
 
   const { needsSync, isChecking, completeInitialSync } = useNeedsInitialSync(
@@ -28,11 +29,12 @@ const LayoutAuthenticated = ({
             <p className="text-muted-foreground">Carregando...</p>
           </div>
         </div>
-      ) : needsSync && propertyId ? (
+      ) : needsSync && propertyId && !syncDismissed ? (
         // Mostra tela de sincronização inicial
         <InitialDataSync
           propertyId={propertyId}
           onComplete={completeInitialSync}
+          onDismiss={() => setSyncDismissed(true)}
         />
       ) : (
         // Layout normal

@@ -12,6 +12,7 @@ import { syncManager } from "@/lib/sync/manager";
 interface InitialDataSyncProps {
   propertyId: string;
   onComplete: () => void;
+  onDismiss?: () => void;
 }
 
 /**
@@ -21,6 +22,7 @@ interface InitialDataSyncProps {
 export default function InitialDataSync({
   propertyId,
   onComplete,
+  onDismiss,
 }: InitialDataSyncProps) {
   const { data: session } = useSession();
   const router = useRouter();
@@ -74,7 +76,13 @@ export default function InitialDataSync({
 
   const handleComplete = () => {
     onComplete();
+    onDismiss?.();
     router.replace("/");
+  };
+
+  const handleDismiss = () => {
+    onDismiss?.();
+    router.push("/");
   };
 
   // Auto-inicia se estiver logado
@@ -147,10 +155,20 @@ export default function InitialDataSync({
 
           {/* Botão de retry */}
           {status === "error" && (
-            <Button onClick={handleSync} className="w-full" size="lg">
-              <Download className="mr-2 h-5 w-5" />
-              Tentar novamente
-            </Button>
+            <div className="space-y-2">
+              <Button onClick={handleSync} className="w-full" size="lg">
+                <Download className="mr-2 h-5 w-5" />
+                Tentar novamente
+              </Button>
+              <Button
+                onClick={handleDismiss}
+                variant="outline"
+                className="w-full"
+                size="lg"
+              >
+                Voltar para a página inicial
+              </Button>
+            </div>
           )}
 
           {/* Loading indicator */}

@@ -76,7 +76,7 @@ const AddTankForm = ({ onSubmit, id, initialValues }: AddTankFormProps) => {
           name="type"
           render={({ field, fieldState }) => (
             <FormItem>
-              <FormLabel>Tanque de peixe</FormLabel>
+              <FormLabel>Tipo de tanque</FormLabel>
               <FormControl>
                 <Select onValueChange={field.onChange} value={field.value}>
                   <SelectTrigger

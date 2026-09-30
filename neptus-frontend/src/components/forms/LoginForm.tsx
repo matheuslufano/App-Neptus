@@ -80,12 +80,13 @@ const LoginForm = () => {
             <FormItem>
               <FormLabel>Senha</FormLabel>
               <FormDescription>
-                <Link
+                {/* Por enquanto essa funcionalidade não está implementada, então o link foi comentado */}
+                {/*<Link
                   className="text-muted-foreground hover:text-foreground underline text-xs"
                   href="/recuperar-senha"
                 >
                   Esqueci minha senha
-                </Link>
+                </Link>*/}
               </FormDescription>
               <FormControl>
                 <div className="relative">
