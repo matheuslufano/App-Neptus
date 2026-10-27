@@ -13,10 +13,10 @@ import { useBluetoothSensorData } from "@/hooks/useBluetoothSensorData";
 
 const calibrationSteps = [
   "0 NTU",
-  "100 NTU",
-  "200 NTU",
-  "300 NTU",
-  "400 NTU",
+  //"100 NTU",
+  //"200 NTU",
+  //"300 NTU",
+  //"400 NTU",
   "500 NTU",
 ];
 
