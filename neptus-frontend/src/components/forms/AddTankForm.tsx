@@ -137,7 +137,7 @@ const AddTankForm = ({ onSubmit, id, initialValues }: AddTankFormProps) => {
                     onChange={(e) => {
                       const value = e.target.value;
                       if (value === "") {
-                        field.onChange(undefined);
+                        field.onChange("");
                       } else {
                         const numValue = parseInt(value);
                         field.onChange(isNaN(numValue) ? undefined : numValue);
@@ -168,7 +168,7 @@ const AddTankForm = ({ onSubmit, id, initialValues }: AddTankFormProps) => {
                     onChange={(e) => {
                       const value = e.target.value;
                       if (value === "") {
-                        field.onChange(undefined);
+                        field.onChange("");
                       } else {
                         const numValue = parseFloat(value);
                         field.onChange(isNaN(numValue) ? undefined : numValue);
@@ -200,7 +200,7 @@ const AddTankForm = ({ onSubmit, id, initialValues }: AddTankFormProps) => {
                   onChange={(e) => {
                     const value = e.target.value;
                     if (value === "") {
-                      field.onChange(undefined);
+                      field.onChange("");
                     } else {
                       const numValue = parseFloat(value);
                       field.onChange(isNaN(numValue) ? undefined : numValue);

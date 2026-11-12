@@ -88,7 +88,7 @@ const TurbidityForm = ({ onSubmit, id, initialValues }: TurbidityFormProps) => {
           name="tanque"
           render={({ field, fieldState }) => (
             <FormItem>
-              <FormLabel>Tanque de peixe</FormLabel>
+              <FormLabel>Tipo de tanque</FormLabel>
               <FormControl>
                 <Select onValueChange={field.onChange} value={field.value}>
                   <SelectTrigger
@@ -133,7 +133,7 @@ const TurbidityForm = ({ onSubmit, id, initialValues }: TurbidityFormProps) => {
                     onChange={(e) => {
                       const value = e.target.value;
                       if (value === "" || value === null) {
-                        field.onChange(undefined);
+                        field.onChange("");
                       } else {
                         const numValue = parseFloat(value);
                         field.onChange(isNaN(numValue) ? undefined : numValue);
@@ -164,7 +164,7 @@ const TurbidityForm = ({ onSubmit, id, initialValues }: TurbidityFormProps) => {
                     onChange={(e) => {
                       const value = e.target.value;
                       if (value === "" || value === null) {
-                        field.onChange(undefined);
+                        field.onChange("");
                       } else {
                         const numValue = parseFloat(value);
                         field.onChange(isNaN(numValue) ? undefined : numValue);
@@ -195,7 +195,7 @@ const TurbidityForm = ({ onSubmit, id, initialValues }: TurbidityFormProps) => {
                     onChange={(e) => {
                       const value = e.target.value;
                       if (value === "" || value === null) {
-                        field.onChange(undefined);
+                        field.onChange("");
                       } else {
                         const numValue = parseFloat(value);
                         field.onChange(isNaN(numValue) ? undefined : numValue);
@@ -226,7 +226,7 @@ const TurbidityForm = ({ onSubmit, id, initialValues }: TurbidityFormProps) => {
                     onChange={(e) => {
                       const value = e.target.value;
                       if (value === "" || value === null) {
-                        field.onChange(undefined);
+                        field.onChange("");
                       } else {
                         const numValue = parseFloat(value);
                         field.onChange(isNaN(numValue) ? undefined : numValue);
