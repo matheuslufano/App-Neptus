@@ -11,7 +11,7 @@ import { syncManager } from "@/lib/sync/manager";
 
 interface InitialDataSyncProps {
   propertyId: string;
-  onComplete?: () => void;
+  onComplete: () => void;
 }
 
 /**
@@ -59,10 +59,6 @@ export default function InitialDataSync({
           `Dados sincronizados! ${result.tanks} tanques e ${result.readings} leituras.`,
           { id: "initial-sync" }
         );
-
-        // Marca que já fez sincronização inicial
-        localStorage.setItem("hasInitialSync", "true");
-
       } else {
         setStatus("error");
         toast.error(result.error || "Erro ao sincronizar dados", {
@@ -77,8 +73,8 @@ export default function InitialDataSync({
   };
 
   const handleComplete = () => {
-    onComplete?.();
-    router.push("/");
+    onComplete();
+    router.replace("/");
   };
 
   // Auto-inicia se estiver logado

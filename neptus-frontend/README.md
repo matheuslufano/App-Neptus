@@ -1,5 +1,10 @@
 # Neptus - Monitoramento de Qualidade da Água
 
+Guia de publicação: [empacotamento com permissões Linux e configuração na Hostinger](docs/hostinger.md).
+E-mail: admin@neptus.local
+Senha: Admin@123456
+
+
 Bem-vindo ao projeto Neptus! Este arquivo `README.md` foi criado para ajudar novos desenvolvedores, especialmente iniciantes, a entenderem a estrutura, o funcionamento e como contribuir para este projeto.
 
 ## LINKS PARA DOCUMENTAÇÃO:

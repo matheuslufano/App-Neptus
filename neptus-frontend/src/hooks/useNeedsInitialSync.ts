@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import { tanksDb } from "@/lib/db";
 
@@ -9,6 +9,12 @@ import { tanksDb } from "@/lib/db";
 export function useNeedsInitialSync(propertyId?: string) {
   const [needsSync, setNeedsSync] = useState(false);
   const [isChecking, setIsChecking] = useState(true);
+
+  /** Libera o layout autenticado após a conclusão da sincronização inicial. */
+  const completeInitialSync = useCallback(() => {
+    localStorage.setItem("hasInitialSync", "true");
+    setNeedsSync(false);
+  }, []);
 
   useEffect(() => {
     const checkIfNeedsSync = async () => {
@@ -51,5 +57,5 @@ export function useNeedsInitialSync(propertyId?: string) {
     checkIfNeedsSync();
   }, [propertyId]);
 
-  return { needsSync, isChecking };
+  return { needsSync, isChecking, completeInitialSync };
 }

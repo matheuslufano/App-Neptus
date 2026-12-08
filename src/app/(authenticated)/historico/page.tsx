@@ -4,6 +4,7 @@ import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { FileSpreadsheet, FileText, Share } from "lucide-react";
 import React, { useMemo, useState } from "react";
+import { useSession } from "next-auth/react";
 import { DateRange } from "react-day-picker";
 
 import AppButton from "@/components/AppButton";
@@ -29,6 +30,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useTanks } from "@/hooks/useTanks";
 import { readingsDb } from "@/lib/db";
+import { getAllReadingsByTank } from "@/services/readings-service";
 import { TurbidityFormSchema } from "@/schemas/turbidity-schema";
 import { usePropertyStore } from "@/stores/propertyStore";
 import { getQualityColor } from "@/utils/turbidity-util";
@@ -57,9 +59,11 @@ const History = () => {
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [selectedItemId, setSelectedItemId] = useState<string>("");
   const [historyData, setHistoryData] = useState<HistoryItem[]>([]);
+  const [isRefreshing, setIsRefreshing] = useState(false);
   const [selectedItem, setSelectedItem] = useState<HistoryItem | null>(null);
   const { tanks } = useTanks();
   const { selectedPropertyId } = usePropertyStore();
+  const { data: session } = useSession();
 
   const fetchHistory = React.useCallback(async () => {
     if (!selectedPropertyId) return;
@@ -98,6 +102,49 @@ const History = () => {
       console.error("Erro ao buscar histórico via Dexie:", error);
     }
   }, [tanks, selectedPropertyId]);
+
+  React.useEffect(() => {
+    if (!selectedPropertyId || !session?.access_token || tanks.length === 0) return;
+
+    let cancelled = false;
+    const refreshFromServer = async () => {
+      setIsRefreshing(true);
+      try {
+        const results = await Promise.all(
+          tanks.map(async (tank) => ({
+            tank,
+            readings: await getAllReadingsByTank(tank.id, session.access_token),
+          })),
+        );
+        if (cancelled) return;
+
+        await readingsDb.bulkPut(
+          results.flatMap(({ tank, readings }) => readings.map((reading) => ({
+            id: String(reading.id),
+            propertyId: selectedPropertyId,
+            tankId: String(reading.tanque_id ?? reading.id_tanque ?? tank.id),
+            turbidez: reading.turbidez,
+            temperatura: reading.temperatura,
+            ph: reading.ph,
+            oxigenio: reading.oxigenio,
+            amonia: reading.amonia,
+            cor_agua: reading.cor_agua,
+            createdAt: new Date(reading.criado_em),
+            updatedAt: new Date(reading.atualizado_em),
+            syncStatus: "synced" as const,
+          }))),
+        );
+        await fetchHistory();
+      } catch (error) {
+        console.error("Erro ao atualizar histórico do servidor:", error);
+      } finally {
+        if (!cancelled) setIsRefreshing(false);
+      }
+    };
+
+    void refreshFromServer();
+    return () => { cancelled = true; };
+  }, [selectedPropertyId, session?.access_token, tanks, fetchHistory]);
 
   React.useEffect(() => {
     fetchHistory();
@@ -450,7 +497,7 @@ const History = () => {
     <main className="space-y-5">
       <PageHeader
         title="Histórico de registros"
-        description="Filtre pela data"
+        description={isRefreshing ? "Atualizando amostras…" : "Filtre pela data"}
       />
 
       <div className="flex justify-between w-full gap-5">

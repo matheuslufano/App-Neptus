@@ -17,7 +17,9 @@ import { Input } from "../ui/input";
 import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
+  SelectLabel,
   SelectTrigger,
   SelectValue,
 } from "../ui/select";
@@ -29,6 +31,12 @@ interface CreateUserFormProps {
 
 const CreateUserForm = ({ onSubmit, id }: CreateUserFormProps) => {
   const { profiles, isLoading: isLoadingProfiles } = useProfiles();
+  const adminProfiles = profiles.filter((profile) =>
+    ["admin", "administrador", "super"].includes(profile.nome.trim().toLocaleLowerCase()),
+  );
+  const regularProfiles = profiles.filter(
+    (profile) => !adminProfiles.some((adminProfile) => adminProfile.id === profile.id),
+  );
 
   const form = useForm<CreateUserSchema>({
     resolver: zodResolver(createUserSchema),
@@ -109,7 +117,10 @@ const CreateUserForm = ({ onSubmit, id }: CreateUserFormProps) => {
           name="perfil_id"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Perfil</FormLabel>
+              <FormLabel>Nível de acesso e perfil</FormLabel>
+              <p className="text-xs text-muted-foreground">
+                Para acesso administrativo, escolha o perfil Admin, Administrador ou Super.
+              </p>
               <Select
                 onValueChange={field.onChange}
                 defaultValue={field.value}
@@ -121,11 +132,26 @@ const CreateUserForm = ({ onSubmit, id }: CreateUserFormProps) => {
                   </SelectTrigger>
                 </FormControl>
                 <SelectContent>
-                  {profiles.map((profile) => (
-                    <SelectItem key={profile.id} value={profile.id}>
-                      {profile.nome}
-                    </SelectItem>
-                  ))}
+                  {adminProfiles.length > 0 && (
+                    <SelectGroup>
+                      <SelectLabel>Acesso administrativo</SelectLabel>
+                      {adminProfiles.map((profile) => (
+                        <SelectItem key={profile.id} value={profile.id}>
+                          {profile.nome}
+                        </SelectItem>
+                      ))}
+                    </SelectGroup>
+                  )}
+                  {regularProfiles.length > 0 && (
+                    <SelectGroup>
+                      <SelectLabel>Outros perfis</SelectLabel>
+                      {regularProfiles.map((profile) => (
+                        <SelectItem key={profile.id} value={profile.id}>
+                          {profile.nome}
+                        </SelectItem>
+                      ))}
+                    </SelectGroup>
+                  )}
                 </SelectContent>
               </Select>
               <FormMessage />

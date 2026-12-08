@@ -14,7 +14,9 @@ const LayoutAuthenticated = ({
 }: Readonly<{ children: ReactNode }>) => {
   const { selectedPropertyId: propertyId } = usePropertyStore();
 
-  const { needsSync, isChecking } = useNeedsInitialSync(propertyId || undefined);
+  const { needsSync, isChecking, completeInitialSync } = useNeedsInitialSync(
+    propertyId || undefined,
+  );
 
   return (
     <AuthGuard>
@@ -28,7 +30,10 @@ const LayoutAuthenticated = ({
         </div>
       ) : needsSync && propertyId ? (
         // Mostra tela de sincronização inicial
-        <InitialDataSync propertyId={propertyId} />
+        <InitialDataSync
+          propertyId={propertyId}
+          onComplete={completeInitialSync}
+        />
       ) : (
         // Layout normal
         <>

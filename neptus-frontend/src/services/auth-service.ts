@@ -10,20 +10,13 @@ export const login = async (loginData: {
   password: string;
 }): Promise<LoginResponse> => {
   try {
-    const credentials = new URLSearchParams();
-    credentials.set("username", loginData.email);
-    credentials.set("password", loginData.password);
-
     const { data } = await api.post<Partial<LoginResponse>>(
       "/auth/login",
-      credentials,
       {
-        headers: {
-          "Content-Type": "application/x-www-form-urlencoded",
-        },
+        email: loginData.email,
+        senha: loginData.password,
       },
     );
-
     if (data.usuario) {
       return data as LoginResponse;
     }
