@@ -583,8 +583,13 @@ class BluetoothService {
       await this.rxCharacteristic.writeValue(data);
     } catch (error) {
       // "@ts-expect-error" API experimental em alguns navegadores
-      if ("writeValueWithoutResponse" in this.rxCharacteristic) {
-        await (this.rxCharacteristic as any).writeValueWithoutResponse(data);
+      const writeWithoutResponse = (
+        this.rxCharacteristic as BluetoothRemoteGATTCharacteristic & {
+          writeValueWithoutResponse?: (value: BufferSource) => Promise<void>;
+        }
+      ).writeValueWithoutResponse;
+      if (writeWithoutResponse) {
+        await writeWithoutResponse.call(this.rxCharacteristic, data);
         return;
       }
       throw error;
