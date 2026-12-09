@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
-
+import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
+
 import AppButton from "@/components/AppButton";
 import InstallAppButton, { InstallInfo } from "@/components/InstallAppButton";
 import IOSInstallInfo from "@/components/IOSInstallInfo";
@@ -10,24 +10,14 @@ import LoadingSpinner from "@/components/LoadingSpinner";
 import PageHeader from "@/components/PageHeader";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { useUserById } from "@/hooks/useUsers";
-import { getUserIdFromToken } from "@/utils/jwt-util";
+import { getCurrentUser } from "@/services/user-service";
 
 const Configurations = () => {
   const router = useRouter();
-  const [userId, setUserId] = useState<string | null>(null);
-
-  // Obter ID do usuário do token JWT
-  useEffect(() => {
-    const fetchUserId = async () => {
-      const id = await getUserIdFromToken();
-      setUserId(id);
-    };
-    fetchUserId();
-  }, []);
-
-  // Buscar dados do usuário logado
-  const { data: user, isLoading } = useUserById(userId || "", !!userId);
+  const { data: user, isLoading, error } = useQuery({
+    queryKey: ["current-user"],
+    queryFn: getCurrentUser,
+  });
 
   return (
     <main className="space-y-5">
@@ -92,7 +82,7 @@ const Configurations = () => {
                   )}
                 </div>
 
-                <div className="pt-4 border-t mt-4">
+                {/* <div className="pt-4 border-t mt-4">
                   <AppButton
                     onClick={() => router.push("/calibracao")}
                     className="w-full"
@@ -100,13 +90,13 @@ const Configurations = () => {
                   >
                     Abrir Tela de Calibração
                   </AppButton>
-                </div>
+                </div> */}
               </div>
             </div>
           ) : (
             <div className="bg-card rounded-lg p-6 border">
               <p className="text-muted-foreground text-center">
-                Não foi possível carregar as informações da conta
+                {error instanceof Error ? error.message : "Não foi possível carregar as informações da conta"}
               </p>
             </div>
           )}

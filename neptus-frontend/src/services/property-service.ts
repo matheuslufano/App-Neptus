@@ -40,7 +40,7 @@ export const getProperties = async (
 ): Promise<PropertiesListResponse> => {
   try {
     const { data } = await api.get<PropertiesListResponse>(
-      "/v1/super/propriedades",
+      "/v1/propriedades",
       {
         params: {
           page,
@@ -63,7 +63,7 @@ export const getPropertyById = async (
 ): Promise<ApiPropertyDetail> => {
   try {
     const { data } = await api.get<ApiPropertyDetail>(
-      `/v1/super/propriedades/${id}`,
+      `/v1/propriedades/${toApiId(id)}`,
     );
     return normalizePropertyDetail(data);
   } catch (error) {
@@ -75,7 +75,7 @@ export const createProperty = async (
   propertyData: CreatePropertyRequest,
 ): Promise<ApiProperty> => {
   try {
-    const { data } = await api.post<ApiProperty>("/v1/super/propriedades", {
+    const { data } = await api.post<ApiProperty>("/v1/propriedades", {
       ...propertyData,
       proprietario_id: toOptionalApiId(propertyData.proprietario_id),
     });
@@ -92,7 +92,7 @@ export const updateProperty = async (
 ): Promise<ApiProperty> => {
   try {
     const { data } = await api.put<ApiProperty>(
-      `/v1/super/propriedades/${id}`,
+      `/v1/propriedades/${toApiId(id)}`,
       {
         ...propertyData,
         proprietario_id: toOptionalApiId(propertyData.proprietario_id),
@@ -105,19 +105,21 @@ export const updateProperty = async (
   }
 };
 
-export const deleteProperty = async (_id: string): Promise<void> => {
-  throw new Error("A API de homologacao nao disponibiliza exclusao de propriedade");
+export const deleteProperty = async (id: string): Promise<void> => {
+  try {
+    await api.delete(`/v1/propriedades/${toApiId(id)}`);
+  } catch (error) {
+    throw formatAndThrowError(error, "Erro ao excluir propriedade");
+  }
 };
 
 export const addUserToProperty = async (
   request: AddUserToPropertyRequest,
 ): Promise<void> => {
   try {
-    await api.post("/v1/super/propriedades/usuarios/adicionar", undefined, {
-      params: {
-        propriedade_id: toApiId(request.propriedade_id),
-        usuario_id: toApiId(request.usuario_id),
-      },
+    await api.post("/v1/propriedades/usuarios/adicionar", {
+      propriedade_id: toApiId(request.propriedade_id),
+      usuario_id: toApiId(request.usuario_id),
     });
   } catch (error) {
     throw formatAndThrowError(error, "Erro ao adicionar usuario a propriedade");
@@ -129,7 +131,7 @@ export const removeUserFromProperty = async (
 ): Promise<void> => {
   try {
     await api.delete(
-      `/v1/super/propriedades/${toApiId(
+      `/v1/propriedades/${toApiId(
         request.propriedade_id,
       )}/usuarios/${toApiId(request.usuario_id)}`,
     );

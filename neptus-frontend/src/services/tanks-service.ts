@@ -72,7 +72,7 @@ export const getTanks = async (
   accessToken?: string,
 ): Promise<GetTanksResponse> => {
   try {
-    const { data } = await api.get<GetTanksResponse>("/v1/super/tanques", {
+    const { data } = await api.get<GetTanksResponse>("/v1/tanques", {
       params: {
         id_propriedade: toApiId(params.id_propriedade),
         per_page: params.per_page || 50,
@@ -96,7 +96,7 @@ export const createTank = async (
 ): Promise<TankFromAPI> => {
   try {
     const { data } = await api.post<TankFromAPI>(
-      "/v1/super/tanques",
+      "/v1/tanques",
       {
         ...tankData,
         id_propriedade: toApiId(tankData.id_propriedade),
@@ -124,7 +124,7 @@ export const updateTank = async (
 ): Promise<TankFromAPI> => {
   try {
     const { data } = await api.put<TankFromAPI>(
-      `/v1/super/tanques/${toApiId(id)}`,
+      `/v1/tanques/${toApiId(id)}`,
       tankData,
       {
         headers: getAuthHeaders(accessToken),
