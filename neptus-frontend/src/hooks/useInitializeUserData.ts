@@ -1,13 +1,23 @@
 "use client";
 
+import { getSession } from "next-auth/react";
 import { useEffect, useState } from "react";
 
 import { useAppStore } from "@/stores/propertyStore";
-import { getUserIdFromToken, decodeJWT, JWTPayload } from "@/utils/jwt-util";
-import { getSession } from "next-auth/react";
+import { decodeJWT, getUserIdFromToken, JWTPayload } from "@/utils/jwt-util";
 
 import { useProfileById } from "./useProfiles";
 import { useUserById } from "./useUsers";
+
+interface SessionUserFields {
+  id?: string;
+  nome?: string;
+  name?: string;
+  email?: string | null;
+  perfil?: string;
+  permissoes?: string[];
+  is_admin?: boolean;
+}
 
 /**
  * Hook para inicializar os dados do usuário e permissões
@@ -24,8 +34,8 @@ export const useInitializeUserData = () => {
         const session = await getSession();
 
         // Se a sessão já trouxer permissões, use-as (caso padrão mais seguro)
-        if (session?.user && (session.user as any).permissoes) {
-          const su: any = session.user;
+        const su = session?.user as SessionUserFields | undefined;
+        if (su?.permissoes) {
           setUserData({
             id: String(su.id || ""),
             nome: su.nome || su.name || "",
@@ -89,27 +99,21 @@ export const useInitializeUserData = () => {
 
   useEffect(() => {
     // Se já tivermos permissoes via token/sessão, preferimos elas.
-    const current = (getUserFromStore) => null;
-
     if (!userId) {
-      return;
-    }
-
-    if (!getUserIdFromToken) {
       return;
     }
 
     // Se não temos userData preenchido, e conseguimos obter user+profile (caso raro), preencha
     if (user && profile) {
-      setUserData((prev) => ({
+      setUserData({
         id: user.id,
         nome: user.nome,
         email: user.email,
         perfil_id: user.perfil_id,
         perfil_nome: user.perfil_nome,
-        permissoes: profile.permissoes,
-        is_admin: !!prev?.is_admin,
-      }));
+        permissoes: profile.permissoes ?? [],
+        is_admin: !!user.e_admin || user.perfil_nome?.toUpperCase() === "ADMINISTRADOR",
+      });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user, profile, userId]);

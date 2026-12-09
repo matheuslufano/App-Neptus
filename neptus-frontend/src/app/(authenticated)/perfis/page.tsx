@@ -1,17 +1,12 @@
 "use client";
 
-import { Plus } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 
 import LoadingSpinner from "@/components/LoadingSpinner";
 import { OnlineGuard } from "@/components/OnlineGuard";
 import PageHeader from "@/components/PageHeader";
-import { Protected } from "@/components/Protected";
-import { Button } from "@/components/ui/button";
 import { useProfiles } from "@/hooks/useProfiles";
-import { ApiProfile } from "@/types/profile-api-type";
 
-import { ProfileDialog } from "./_components/ProfileDialog";
 import { ProfileItem } from "./_components/ProfileItem";
 
 const PerfisPage = () => {
@@ -22,11 +17,6 @@ const PerfisPage = () => {
     isFetchingNextPage,
     fetchNextPage,
   } = useProfiles();
-
-  const [selectedProfile, setSelectedProfile] = useState<ApiProfile | null>(
-    null
-  );
-  const [isDialogOpen, setIsDialogOpen] = useState(false);
 
   const loadMoreRef = useRef<HTMLDivElement>(null);
 
@@ -48,16 +38,6 @@ const PerfisPage = () => {
       observer.disconnect();
     };
   }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
-
-  const handleCreateNew = () => {
-    setSelectedProfile(null);
-    setIsDialogOpen(true);
-  };
-
-  const handleEdit = (profile: ApiProfile) => {
-    setSelectedProfile(profile);
-    setIsDialogOpen(true);
-  };
 
   if (isLoading) {
     return (
@@ -83,15 +63,9 @@ const PerfisPage = () => {
           description="Gerencie os perfis de acesso do sistema"
         />
 
-        <Protected permission="PERFIL_CRIAR">
-          <Button
-            className="w-full bg-blue-600 hover:bg-blue-700"
-            onClick={handleCreateNew}
-          >
-            <Plus className="mr-2 h-4 w-4" />
-            Adicionar perfil
-          </Button>
-        </Protected>
+        <p className="text-sm text-muted-foreground">
+          Os perfis disponíveis são definidos pela API local e não podem ser editados nesta tela.
+        </p>
 
         <h2 className="text-lg font-semibold">
           Perfis salvos ({profiles.length})
@@ -108,7 +82,6 @@ const PerfisPage = () => {
                 <ProfileItem
                   key={profile.id}
                   profile={profile}
-                  onClick={handleEdit}
                 />
               ))}
             </div>
@@ -122,11 +95,6 @@ const PerfisPage = () => {
           </>
         )}
 
-        <ProfileDialog
-          open={isDialogOpen}
-          onOpenChange={setIsDialogOpen}
-          profile={selectedProfile}
-        />
       </main>
     </OnlineGuard>
   );

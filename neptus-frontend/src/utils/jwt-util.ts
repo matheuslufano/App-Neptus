@@ -31,6 +31,7 @@ export interface JWTPayload {
   nome: string;
   email: string;
   isAdmin: boolean;
+  is_admin?: boolean;
   perfil: string;
   permissoes: string[];
   exp: number;

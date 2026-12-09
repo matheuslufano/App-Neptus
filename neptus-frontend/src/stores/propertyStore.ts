@@ -47,41 +47,34 @@ export const useAppStore = create<AppStore>()(
         const { userData } = get();
         if (!userData) return false;
         if (userData.is_admin) return true;
-        if (!userData.permissoes) return false;
 
         // Normalize to uppercase for comparison
-        const normalizedPermissions = userData.permissoes.map((p) =>
+        const normalizedPermissions = (userData.permissoes || []).map((p) =>
           p.toUpperCase(),
         );
-        return normalizedPermissions.includes(permission.toUpperCase());
+        if (normalizedPermissions.includes(permission.toUpperCase())) return true;
+
+        const role = userData.perfil_nome.trim().toUpperCase();
+        if (role === "ADMINISTRADOR" || role === "ADMIN" || role === "SUPER") {
+          return true;
+        }
+        if (role === "CONSULTOR") {
+          return ["USUARIO_", "PROPRIEDADE_", "TANQUE_", "LEITURA_"].some(
+            (prefix) => permission.toUpperCase().startsWith(prefix),
+          ) || ["PERFIL_LISTAR", "PERFIL_DETALHAR"].includes(permission.toUpperCase());
+        }
+        if (["CLIENTE", "USUARIO", "OPERADOR"].includes(role)) {
+          return ["PROPRIEDADE_LISTAR", "PROPRIEDADE_DETALHAR", "TANQUE_LISTAR", "TANQUE_DETALHAR", "LEITURA_LISTAR", "LEITURA_DETALHAR", "LEITURA_POR_TANQUE", "LEITURA_CRIAR"].includes(permission.toUpperCase());
+        }
+        return false;
       },
 
       hasAnyPermission: (permissions: string[]) => {
-        const { userData } = get();
-        if (!userData) return false;
-        if (userData.is_admin) return true;
-        if (!userData.permissoes) return false;
-
-        const normalizedPermissions = userData.permissoes.map((p) =>
-          p.toUpperCase(),
-        );
-        return permissions.some((p) =>
-          normalizedPermissions.includes(p.toUpperCase()),
-        );
+        return permissions.some((permission) => get().hasPermission(permission));
       },
 
       hasAllPermissions: (permissions: string[]) => {
-        const { userData } = get();
-        if (!userData) return false;
-        if (userData.is_admin) return true;
-        if (!userData.permissoes) return false;
-
-        const normalizedPermissions = userData.permissoes.map((p) =>
-          p.toUpperCase(),
-        );
-        return permissions.every((p) =>
-          normalizedPermissions.includes(p.toUpperCase()),
-        );
+        return permissions.every((permission) => get().hasPermission(permission));
       },
     }),
     {

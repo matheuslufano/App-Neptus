@@ -18,7 +18,7 @@ export const getProfiles = async (
   itemsPerPage: number = 10
 ): Promise<ProfilesListResponse> => {
   try {
-    const { data } = await api.get<ProfilesListResponse>("/v1/super/perfis", {
+    const { data } = await api.get<ProfilesListResponse>("/v1/perfis", {
       params: {
         page,
         per_page: itemsPerPage,
@@ -26,7 +26,7 @@ export const getProfiles = async (
     });
     return {
       ...data,
-      perfis: data.perfis.map(normalizeProfile),
+      perfis: data.perfis.map((profile) => normalizeProfile({ ...profile, permissoes: profile.permissoes ?? [] })),
     };
   } catch (error) {
     throw formatAndThrowError(error, "Erro ao buscar perfis");
@@ -35,8 +35,8 @@ export const getProfiles = async (
 
 export const getProfileById = async (id: string): Promise<ApiProfile> => {
   try {
-    const { data } = await api.get<ApiProfile>(`/v1/super/perfis/${id}`);
-    return normalizeProfile(data);
+    const { data } = await api.get<ApiProfile>(`/v1/perfis/${id}`);
+    return normalizeProfile({ ...data, permissoes: data.permissoes ?? [] });
   } catch (error) {
     throw formatAndThrowError(error, "Erro ao buscar perfil");
   }
@@ -47,10 +47,10 @@ export const createProfile = async (
 ): Promise<ApiProfile> => {
   try {
     const { data } = await api.post<ApiProfile>(
-      "/v1/super/perfis",
-      profileData
+      "/v1/perfis",
+      { nome: profileData.nome }
     );
-    return normalizeProfile(data);
+    return normalizeProfile({ ...data, permissoes: data.permissoes ?? [] });
   } catch (error) {
     throw formatAndThrowError(error, "Erro ao criar perfil");
   }
@@ -64,11 +64,9 @@ export const updateProfile = async (
     // Assuming PUT based on standard REST, but checking prompt...
     // Prompt only specified POST for creation/sending.
     // Usually updates are PUT or PATCH. I will use PUT as it's common for full updates (permissions list usually replaces old list).
-    const { data } = await api.put<ApiProfile>(
-      `/v1/super/perfis/${id}`,
-      profileData
-    );
-    return normalizeProfile(data);
+    void id;
+    void profileData;
+    throw new Error("A API local não disponibiliza atualização de perfis.");
   } catch (error) {
     throw formatAndThrowError(error, "Erro ao atualizar perfil");
   }
@@ -76,7 +74,8 @@ export const updateProfile = async (
 
 export const deleteProfile = async (id: string): Promise<void> => {
   try {
-    await api.delete(`/v1/super/perfis/${id}`);
+    void id;
+    throw new Error("A API local não disponibiliza exclusão de perfis.");
   } catch (error) {
     throw formatAndThrowError(error, "Erro ao excluir perfil");
   }
