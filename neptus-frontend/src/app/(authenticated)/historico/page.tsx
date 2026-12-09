@@ -3,8 +3,8 @@
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { FileSpreadsheet, FileText, Share } from "lucide-react";
-import React, { useMemo, useState } from "react";
 import { useSession } from "next-auth/react";
+import React, { useMemo, useState } from "react";
 import { DateRange } from "react-day-picker";
 
 import AppButton from "@/components/AppButton";
@@ -30,8 +30,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useTanks } from "@/hooks/useTanks";
 import { readingsDb } from "@/lib/db";
-import { getAllReadingsByTank } from "@/services/readings-service";
 import { TurbidityFormSchema } from "@/schemas/turbidity-schema";
+import { deleteReading, getAllReadingsByTank, updateReading } from "@/services/readings-service";
 import { usePropertyStore } from "@/stores/propertyStore";
 import { getQualityColor } from "@/utils/turbidity-util";
 
@@ -159,14 +159,29 @@ const History = () => {
   };
 
   const confirmDelete = async () => {
-    await readingsDb.remove(selectedItemId);
-    await fetchHistory();
-    setIsDeleteDialogOpen(false);
-    setSelectedItemId("");
+    try {
+      await deleteReading(selectedItemId);
+      await readingsDb.remove(selectedItemId);
+      await fetchHistory();
+      setIsDeleteDialogOpen(false);
+      setSelectedItemId("");
+    } catch (error) {
+      console.error("Erro ao excluir leitura na API:", error);
+    }
   };
 
   const handleEditSubmit = async (data: TurbidityFormSchema) => {
     if (!selectedItem) return;
+
+    await updateReading(selectedItem.id, {
+      tanque_id: data.tanque,
+      turbidez: selectedItem.turbidity,
+      temperatura: data.temperatura,
+      ph: data.ph,
+      amonia: data.amonia,
+      oxigenio: data.oxigenio,
+      cor_agua: data.cor_agua,
+    });
 
     await readingsDb.update(selectedItem.id, {
       tankId: data.tanque,
@@ -176,7 +191,7 @@ const History = () => {
       amonia: data.amonia,
       cor_agua: data.cor_agua,
       // Se estava com erro e foi editado, tentar dar override para sync novamente
-      syncStatus: "pending",
+      syncStatus: "synced",
     });
 
     await fetchHistory();

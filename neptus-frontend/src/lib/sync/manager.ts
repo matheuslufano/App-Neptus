@@ -309,6 +309,7 @@ export class SyncManager {
   async sync(): Promise<{
     syncedCount: number;
     failedCount: number;
+    downloadedCount: number;
     success: boolean;
   }> {
     // Evita sincronizações simultâneas
@@ -317,6 +318,7 @@ export class SyncManager {
       return {
         syncedCount: 0,
         failedCount: 0,
+        downloadedCount: 0,
         success: false,
       };
     }
@@ -334,6 +336,7 @@ export class SyncManager {
       const pendingReadings = await readingsDb.getPending();
       let syncedCount = 0;
       let failedCount = 0;
+      let downloadedCount = 0;
 
       if (pendingReadings.length > 0) {
         console.log(
@@ -365,6 +368,19 @@ export class SyncManager {
         console.log("✓ Nenhuma leitura pendente para enviar");
       }
 
+      if (this.accessToken && this.propertyId) {
+        const tanksResult = await this.syncTanksFromServer();
+        if (!tanksResult.success) {
+          throw new Error(tanksResult.error || "Falha ao baixar tanques");
+        }
+
+        const readingsResult = await this.syncReadingsFromServer();
+        if (!readingsResult.success) {
+          throw new Error(readingsResult.error || "Falha ao baixar histórico");
+        }
+        downloadedCount = readingsResult.totalReadings;
+      }
+
       // Sucesso
       const finalPendingCount = (await readingsDb.getPending()).length;
 
@@ -378,7 +394,8 @@ export class SyncManager {
       return {
         syncedCount,
         failedCount,
-        success: true,
+        downloadedCount,
+        success: failedCount === 0,
       };
     } catch (error) {
       console.error("❌ Erro fatal durante sincronização:", error);
@@ -393,6 +410,7 @@ export class SyncManager {
       return {
         syncedCount: 0,
         failedCount: 0,
+        downloadedCount: 0,
         success: false,
       };
     } finally {

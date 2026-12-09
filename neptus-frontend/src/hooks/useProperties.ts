@@ -21,7 +21,10 @@ import {
 
 const ITEMS_PER_PAGE = 10;
 
-export const useProperties = () => {
+export const useProperties = (
+  enabled: boolean = true,
+  userId?: string,
+) => {
   // Query infinita para listagem com paginação
   const {
     data,
@@ -32,7 +35,8 @@ export const useProperties = () => {
     error,
     refetch,
   } = useInfiniteQuery({
-    queryKey: ["properties"],
+    queryKey: userId ? ["properties", userId] : ["properties"],
+    enabled,
     queryFn: ({ pageParam = 1 }) => getProperties(pageParam, ITEMS_PER_PAGE),
     getNextPageParam: (lastPage) => {
       if (lastPage.pagina_atual < lastPage.total_paginas) {

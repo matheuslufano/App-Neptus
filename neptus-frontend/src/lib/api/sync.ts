@@ -1,7 +1,6 @@
 import api from "@/lib/axios";
 import { Reading } from "@/lib/db/schema";
 import { toApiId } from "@/utils/api-util";
-import { getUserIdFromToken } from "@/utils/jwt-util";
 
 export interface SyncResponse {
   code: string;
@@ -13,16 +12,17 @@ function requiredNumber(value: number | undefined, fallback = 0): number {
   return Number(value ?? fallback);
 }
 
-function formatReadingForBackend(reading: Reading, userId: string) {
+function formatReadingForBackend(reading: Reading) {
   return {
+    id: toApiId(reading.id),
     tanque_id: toApiId(reading.tankId),
-    usuario_id: toApiId(userId),
     turbidez: requiredNumber(reading.turbidez),
     temperatura: requiredNumber(reading.temperatura),
     ph: requiredNumber(reading.ph),
     oxigenio: requiredNumber(reading.oxigenio),
     amonia: requiredNumber(reading.amonia),
     cor_agua: requiredNumber(reading.cor_agua),
+    criado_em: reading.createdAt.toISOString(),
   };
 }
 
@@ -35,34 +35,13 @@ export async function syncReadingsBatch(readings: Reading[]): Promise<{
     return { success: true, syncedIds: [], failedReadings: [] };
   }
 
-  const userId = await getUserIdFromToken();
-
-  if (!userId) {
-    return {
-      success: false,
-      syncedIds: [],
-      failedReadings: readings,
-    };
-  }
-
-  const results = await Promise.allSettled(
-    readings.map(async (reading) => {
-      await api.post("/v1/leituras", formatReadingForBackend(reading, userId));
-      return reading.id;
-    }),
+  const { data } = await api.post<{ synced_ids: string[] }>(
+    "/v1/leituras/lote",
+    readings.map(formatReadingForBackend),
   );
-
-  const syncedIds: string[] = [];
-  const failedReadings: Reading[] = [];
-
-  results.forEach((result, index) => {
-    if (result.status === "fulfilled") {
-      syncedIds.push(result.value);
-      return;
-    }
-
-    failedReadings.push(readings[index]);
-  });
+  const syncedIds = data.synced_ids ?? [];
+  const syncedIdSet = new Set(syncedIds);
+  const failedReadings = readings.filter((reading) => !syncedIdSet.has(reading.id));
 
   return {
     success: failedReadings.length === 0,

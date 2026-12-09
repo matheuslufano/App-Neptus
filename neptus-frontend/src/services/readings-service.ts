@@ -32,6 +32,7 @@ export interface GetReadingsParams {
 }
 
 export interface UpdateReadingRequest {
+  tanque_id?: string;
   turbidez?: number;
   temperatura?: number;
   ph?: number;
@@ -117,6 +118,31 @@ export const getAllReadingsByTank = async (
   return allReadings;
 };
 
+export const getAllReadingsByProperty = async (
+  propertyId: string,
+  accessToken?: string,
+): Promise<ReadingFromAPI[]> => {
+  const readings: ReadingFromAPI[] = [];
+  let page = 1;
+  let totalPages = 1;
+
+  do {
+    const { data } = await api.get<GetReadingsResponse>("/v1/leituras", {
+      params: {
+        propriedade_id: toApiId(propertyId),
+        page,
+        per_page: 100,
+      },
+      headers: getAuthHeaders(accessToken),
+    });
+    readings.push(...data.leituras.map(normalizeReading));
+    totalPages = data.total_paginas;
+    page += 1;
+  } while (page <= totalPages);
+
+  return readings;
+};
+
 export const updateReading = async (
   readingId: string,
   reading: UpdateReadingRequest,
@@ -132,5 +158,13 @@ export const updateReading = async (
     return normalizeReading(data);
   } catch (error) {
     throw formatAndThrowError(error, "Erro ao atualizar a amostra no servidor");
+  }
+};
+
+export const deleteReading = async (readingId: string): Promise<void> => {
+  try {
+    await api.delete(`/v1/leituras/${toApiId(readingId)}`);
+  } catch (error) {
+    throw formatAndThrowError(error, "Erro ao excluir a amostra do servidor");
   }
 };

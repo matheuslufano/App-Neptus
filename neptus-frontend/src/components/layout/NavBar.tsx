@@ -18,6 +18,7 @@ import { toast } from "sonner";
 
 import { useInternetConnection } from "@/hooks/useInternetConnection";
 import { usePermissions } from "@/hooks/usePermissions";
+import { useProperties } from "@/hooks/useProperties";
 import { useSync } from "@/hooks/useSync";
 import { useUserById } from "@/hooks/useUsers";
 import api from "@/lib/axios";
@@ -56,7 +57,7 @@ const NavBar = () => {
   const [syncStatus, setSyncStatus] = useState<
     "idle" | "syncing" | "success" | "error" | "empty"
   >("idle");
-  const { data: session } = useSession();
+  const { data: session, status: sessionStatus } = useSession();
   const sync = useSync();
   const { isOnline } = useInternetConnection(); // Usa o status de rede global PWA
   const [userId, setUserId] = useState<string | null>(null);
@@ -74,10 +75,40 @@ const NavBar = () => {
   }, []);
 
   // Buscar dados do usuário logado
-  const { data: user, isLoading } = useUserById(userId || "", !!userId);
+  const { data: user } = useUserById(userId || "", !!userId);
+  const {
+    properties,
+    isLoading: isLoadingProperties,
+    hasNextPage: hasMoreProperties,
+    isFetchingNextPage: isLoadingMoreProperties,
+    fetchNextPage: loadNextPropertiesPage,
+    error: propertiesError,
+  } = useProperties(
+    sessionStatus === "authenticated" && !!userId,
+    userId || undefined,
+  );
   const userName = user?.nome ?? session?.user?.nome ?? "Usuário";
   const userProfile =
     user?.perfil_nome ?? session?.user?.perfil ?? "Perfil não informado";
+
+  useEffect(() => {
+    if (
+      sessionStatus === "authenticated" &&
+      userId &&
+      !propertiesError &&
+      hasMoreProperties &&
+      !isLoadingMoreProperties
+    ) {
+      void loadNextPropertiesPage();
+    }
+  }, [
+    hasMoreProperties,
+    isLoadingMoreProperties,
+    loadNextPropertiesPage,
+    propertiesError,
+    sessionStatus,
+    userId,
+  ]);
 
   const handleLinkClick = () => {
     setIsOpen(false);
@@ -94,15 +125,21 @@ const NavBar = () => {
       return;
     }
 
+    if (!selectedPropertyId) {
+      toast.error("Selecione uma propriedade antes de sincronizar o histórico");
+      return;
+    }
+
     setIsOpen(false); // Fecha o menu lateral
     setSyncModalOpen(true);
     setSyncStatus("syncing");
 
     try {
       // Usa o gerenciador central de sincronização PWA (via Dexie)
-      const { success, syncedCount, failedCount } = await syncManager.sync();
+      syncManager.setCredentials(session.access_token, selectedPropertyId);
+      const { success, syncedCount, failedCount, downloadedCount } = await syncManager.sync();
 
-      if (syncedCount === 0 && failedCount === 0) {
+      if (success && syncedCount === 0 && failedCount === 0 && downloadedCount === 0) {
         setSyncStatus("empty");
         setTimeout(() => setSyncModalOpen(false), 3000);
         return;
@@ -168,28 +205,60 @@ const NavBar = () => {
             <div className="flex flex-col gap-2">
               {/* Property Selector */}
               <div className="px-4 py-2">
-                <label className="text-xs text-muted-foreground mb-2 block">
+                <label
+                  htmlFor="property-selector"
+                  className="text-xs text-muted-foreground mb-2 block"
+                >
                   Propriedade
                 </label>
                 <Select
                   value={selectedPropertyId || ""}
                   onValueChange={setSelectedPropertyId}
-                  disabled={isLoading || !user}
+                  disabled={
+                    sessionStatus !== "authenticated" ||
+                    isLoadingProperties ||
+                    isLoadingMoreProperties ||
+                    (hasMoreProperties && !propertiesError) ||
+                    properties.length === 0
+                  }
                 >
-                  <SelectTrigger className="w-full">
-                    <SelectValue placeholder="Selecione uma propriedade" />
+                  <SelectTrigger id="property-selector" className="w-full">
+                    <SelectValue
+                      placeholder={
+                        isLoadingProperties
+                          ? "Carregando propriedades..."
+                          : propertiesError
+                            ? "Erro ao carregar propriedades"
+                            : properties.length === 0
+                              ? "Nenhuma propriedade disponível"
+                              : "Selecione uma propriedade"
+                      }
+                    />
                   </SelectTrigger>
                   <SelectContent>
-                    {user?.propriedades?.map((property) => (
+                    {properties.map((property) => (
                       <SelectItem
-                        key={property.propriedade_id}
-                        value={property.propriedade_id}
+                        key={property.id}
+                        value={property.id}
                       >
                         {property.nome}
                       </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
+                {propertiesError && (
+                  <p className="mt-1 text-xs text-destructive" role="alert">
+                    Não foi possível carregar as propriedades.
+                  </p>
+                )}
+                {!isLoadingProperties &&
+                  !propertiesError &&
+                  sessionStatus === "authenticated" &&
+                  properties.length === 0 && (
+                    <p className="mt-1 text-xs text-muted-foreground">
+                      Nenhuma propriedade está disponível para esta conta.
+                    </p>
+                  )}
               </div>
 
               <div className="border-t my-2" />

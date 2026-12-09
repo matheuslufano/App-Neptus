@@ -1,8 +1,9 @@
 "use client";
 
-import { BluetoothIcon, Save, Settings, RotateCw } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { BluetoothIcon, RotateCw,Save, Settings } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { useSession } from "next-auth/react";
+import { useCallback, useEffect, useState } from "react";
 
 import AppButton from "@/components/AppButton";
 import BluetoothConfig from "@/components/BluetoothConfig";
@@ -15,8 +16,10 @@ import SensorMetric from "@/components/SensorMetric";
 import TurbidityDisplay from "@/components/TurbidityDisplay";
 import { useInternetConnection } from "@/hooks/useInternetConnection";
 import { useSensorData } from "@/hooks/useSensorData";
+import { useTanks } from "@/hooks/useTanks";
 import { readingsDb } from "@/lib/db";
 import { tanksDb } from "@/lib/db";
+import { getAllReadingsByProperty } from "@/services/readings-service";
 import { usePropertyStore } from "@/stores/propertyStore";
 
 import AdditionalParameters from "./_components/AdditionalParameters/page";
@@ -45,6 +48,8 @@ export default function Home() {
   const { isOnline } = useInternetConnection();
   const { sensorData, isLoading, error, refetch, isConnected } =
     useSensorData();
+  const { data: session } = useSession();
+  const { tanks } = useTanks();
 
   const [isOpenModal, setIsOpenModal] = useState(false);
   const [isBluetoothConfigOpen, setIsBluetoothConfigOpen] = useState(false);
@@ -64,6 +69,54 @@ export default function Home() {
   const fetchLastSampleData = useCallback(async () => {
     try {
       if (!selectedPropertyId) return;
+
+      if (session?.access_token) {
+        try {
+          const remoteReadings = await getAllReadingsByProperty(
+            selectedPropertyId,
+            session.access_token,
+          );
+          const orderedReadings = remoteReadings.sort(
+            (first, second) =>
+              new Date(second.criado_em).getTime() -
+              new Date(first.criado_em).getTime(),
+          );
+
+          if (orderedReadings.length > 0) {
+            await readingsDb.bulkPut(
+              orderedReadings.map((reading) => ({
+                id: reading.id,
+                propertyId: selectedPropertyId,
+                tankId: reading.tanque_id,
+                turbidez: reading.turbidez,
+                temperatura: reading.temperatura,
+                ph: reading.ph,
+                oxigenio: reading.oxigenio,
+                amonia: reading.amonia,
+                cor_agua: reading.cor_agua,
+                createdAt: new Date(reading.criado_em),
+                updatedAt: new Date(reading.atualizado_em),
+                syncStatus: "synced" as const,
+              })),
+            );
+
+            const latest = orderedReadings[0];
+            const tank = tanks.find((item) => item.id === latest.tanque_id);
+            setLastSampleData({
+              id: latest.id,
+              tanque: tank?.name || "-",
+              oxigenio: latest.oxigenio,
+              temperatura: latest.temperatura,
+              ph: latest.ph,
+              amonia: latest.amonia,
+              cor_agua: latest.cor_agua,
+            });
+            return;
+          }
+        } catch (apiError) {
+          console.error("Erro ao atualizar última amostra pela API:", apiError);
+        }
+      }
 
       const readings = await readingsDb.getByProperty(selectedPropertyId);
       if (readings && readings.length > 0) {
@@ -91,7 +144,7 @@ export default function Home() {
     } catch (error) {
       console.error("Erro ao buscar último registro:", error);
     }
-  }, [selectedPropertyId]);
+  }, [selectedPropertyId, session?.access_token, tanks]);
 
   // Carregar último registro ao montar o componente e quando modal fechar
   useEffect(() => {
