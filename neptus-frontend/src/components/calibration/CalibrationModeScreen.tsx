@@ -30,6 +30,7 @@ const CalibrationModeScreen = () => {
   //const [temperatureValue, setTemperatureValue] = useState<number | null>(null);
   const [sequence, setSequence] = useState<string[]>([]);
   const [isConfirmDialogOpen, setIsConfirmDialogOpen] = useState(false);
+  const [isCancelDialogOpen, setIsCancelDialogOpen] = useState(false);
   const [isStartingCalibration, setIsStartingCalibration] = useState(false);
   const [isCommandPending, setIsCommandPending] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
@@ -107,6 +108,9 @@ const CalibrationModeScreen = () => {
         setSequence([]);
         setStatusMessage("Calibração concluída com sucesso.");
         setErrorMessage(null);
+        try {
+          localStorage.setItem("lastCalibration", new Date().toISOString());
+        } catch {}
         toast.success("Calibração concluída com sucesso. Redirecionando ao dashboard...");
         setTimeout(() => router.push("/"), 1000);
         return;
@@ -151,6 +155,25 @@ const CalibrationModeScreen = () => {
     // Não inicia a calibração se não houver conexão ou se já estiver em processo.
     if (!isConnected || isCommandPending || currentState !== "READ") return;
     setIsConfirmDialogOpen(true);
+  };
+
+  const handleCancelConfirmed = async () => {
+    if (!isConnected) return;
+
+    setIsCancelDialogOpen(false);
+    setIsCommandPending(true);
+    setStatusMessage("Enviando comando de interrupção ao ESP32...");
+    setErrorMessage(null);
+
+    try {
+      await sendCommand(bluetoothCommands.CANCEL_CAL);
+      setSequence((prev) => [...prev, bluetoothCommands.CANCEL_CAL]);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Falha ao interromper calibração";
+      setErrorMessage(message);
+    } finally {
+      setIsCommandPending(false);
+    }
   };
 
   const handleStartCalibrationConfirmed = async () => {
@@ -235,18 +258,29 @@ const CalibrationModeScreen = () => {
           </div>
 
           {isConnected ? (
-            <div className="flex w-full justify-end sm:w-auto">
-              <AppButton
+            <div className="flex w-full justify-end sm:w-auto gap-3">
+              {currentState === "READ" ? (
+                <AppButton
                 className="w-full sm:w-auto"
                 variant="secondary"
                 onClick={startCalibration}
-                disabled={isCommandPending || currentState !== "READ"}
               >
                 <Play className="mr-2 h-4 w-4" />
                 Iniciar calibração
               </AppButton>
-            </div>
-          ) : null}
+            ) : (
+              <AppButton
+                className="w-full sm:w-auto"
+                variant="destructive"
+                onClick={() => setIsCancelDialogOpen(true)}
+                disabled={isCommandPending}
+              >
+              Interromper calibração
+            </AppButton>
+          )}
+         </div>
+        ) : null}
+          
 
           {!isConnected ? (
             <div className="rounded-2xl bg-slate-50 p-3 text-sm text-muted-foreground flex items-center gap-2">
@@ -328,6 +362,15 @@ const CalibrationModeScreen = () => {
         isOpen={isConfirmDialogOpen}
         onConfirm={handleStartCalibrationConfirmed}
         onCancel={() => setIsConfirmDialogOpen(false)}
+      />
+      <CalibrationConfirmDialog
+        isOpen={isCancelDialogOpen}
+        title="Interromper calibração?"
+        description="Deseja interromper o processo de calibração atual no dispositivo? Isso pode deixar o sensor fora de calibração."
+        confirmLabel="Interromper"
+        cancelLabel="Voltar"
+        onConfirm={handleCancelConfirmed}
+        onCancel={() => setIsCancelDialogOpen(false)}
       />
     </div>
   );

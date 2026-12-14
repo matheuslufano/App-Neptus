@@ -63,6 +63,7 @@ export default function Home() {
     timestamp: string;
   } | null>(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [lastCalibration, setLastCalibration] = useState<string | null>(null);
   const router = useRouter();
   
   // Função para buscar o último registro de amostra
@@ -150,6 +151,14 @@ export default function Home() {
   useEffect(() => {
     fetchLastSampleData();
   }, [fetchLastSampleData, isOpenModal]);
+
+  // Carregar última calibração ao montar o componente
+  useEffect(() => {
+    try {
+      const v = localStorage.getItem("lastCalibration");
+      setLastCalibration(v);
+    } catch {}
+  }, []);
 
   // Valor da turbidez para exibição
   const turbidityValue = sensorData?.turbidez || 0;
@@ -277,10 +286,13 @@ export default function Home() {
           />
 
           <DeviceStatus
-            batteryLevel={67}
+            //Por enquanto o nivél da bateria não está sendo informado pelo firmaware, então o componente de bateria está comentado, mas a estrutura foi mantida para facilitar a implementação futura
+            //src/components/DeviceStatus.tsx
+            //batteryLevel={67}
             isConnected={isConnected}
             deviceName="ESP32-Turbidez"
             className="col-span-1"
+            lastCalibration={lastCalibration}
           />
         </div>
 

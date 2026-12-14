@@ -14,12 +14,20 @@ interface CalibrationConfirmDialogProps {
   isOpen: boolean;
   onConfirm: () => void;
   onCancel: () => void;
+  title?: string;
+  description?: string;
+  confirmLabel?: string;
+  cancelLabel?: string;
 }
 
 const CalibrationConfirmDialog = ({
   isOpen,
   onConfirm,
   onCancel,
+  title = "Tem certeza ?",
+  description = "Atenção! Esse processo irá iniciar o modo de calibração do sensor. Certifique-se de que o dispositivo está corretamente conectado antes de prosseguir.",
+  confirmLabel = "Sim",
+  cancelLabel = "Não",
 }: CalibrationConfirmDialogProps) => {
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onCancel()}>
@@ -31,13 +39,13 @@ const CalibrationConfirmDialog = ({
         </div>
 
         <DialogHeader className="text-center">
-          <DialogTitle className="text-lg">Tem certeza disso?</DialogTitle>
+          <DialogTitle className="text-lg">{title}</DialogTitle>
           <DialogDescription className="text-sm leading-6">
-            Atenção! Esse processo irá iniciar o modo de calibração do sensor.
-            Certifique-se de que o dispositivo está corretamente conectado antes
-            de prosseguir.
+            {description}
           </DialogDescription>
         </DialogHeader>
+
+        {/*Adicionar ou dialogHeader com a finalidade confirmar a interrupção da calibração, tanto pelo botão quanto pela tentativa sair da pagina pelo modal de navegação*/}
 
         <div className="flex gap-3 flex-col">
           <AppButton
@@ -45,7 +53,7 @@ const CalibrationConfirmDialog = ({
             className="w-full"
             size="lg"
           >
-            Sim
+            {confirmLabel}
           </AppButton>
           <AppButton
             variant="outline"
@@ -53,7 +61,7 @@ const CalibrationConfirmDialog = ({
             className="w-full"
             size="lg"
           >
-            Não
+            {cancelLabel}
           </AppButton>
         </div>
       </DialogContent>
