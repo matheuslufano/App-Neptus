@@ -1,15 +1,15 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { Download,Play, Wifi, WifiOff } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { Play, Wifi, WifiOff, Download } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import AppButton from "@/components/AppButton";
-import CalibrationStepList from "@/components/calibration/CalibrationStepList";
 import CalibrationConfirmDialog from "@/components/calibration/CalibrationConfirmDialog";
-import { bluetoothCommands } from "@/schemas/bluetooth-commands";
+import CalibrationStepList from "@/components/calibration/CalibrationStepList";
 import { useBluetoothSensorData } from "@/hooks/useBluetoothSensorData";
+import { bluetoothCommands } from "@/schemas/bluetooth-commands";
 
 const calibrationSteps = [
   "0 NTU",
@@ -135,7 +135,7 @@ const CalibrationModeScreen = () => {
       setStatusMessage(`Aguardando "CONFIRMAR AMOSTRA" para coletar e calibrar o sensor.`);
       return;
     }
-  }, []);
+  }, [router]);
 
   useEffect(() => {
     // Escuta mensagens diretas do firmware ESP32 e traduz estados de calibração.
