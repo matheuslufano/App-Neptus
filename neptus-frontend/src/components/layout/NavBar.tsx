@@ -246,7 +246,12 @@ const NavBar = () => {
                     ))}
                   </SelectContent>
                 </Select>
-                {propertiesError && (
+                {session?.error === "RefreshAccessTokenError" && (
+                  <p className="mt-1 text-xs text-destructive" role="alert">
+                    Sua sessao expirou. Saia e entre novamente para continuar.
+                  </p>
+                )}
+                {propertiesError && !session?.error && (
                   <p className="mt-1 text-xs text-destructive" role="alert">
                     Não foi possível carregar as propriedades.
                   </p>
