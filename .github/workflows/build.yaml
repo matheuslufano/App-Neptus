@@ -23,7 +23,7 @@ jobs:
       - name: 📋 Checando a existência dos arquivos obrigatórios
         run: |
           # Loop de verificação dos arquivos obrigatórios:
-          for file in Prod.dockerfile .build.env .deploy.env; do
+          for file in neptus-frontend/Prod.dockerfile neptus-frontend/.build.env neptus-frontend/.deploy.env; do
             if [ ! -f "$file" ]; then
               echo "::error file=$file::Arquivo '$file' não encontrado!"
               echo "⛔ Pipeline interrompida devido a arquivos faltantes. Parece que você não criou o arquivo '$file'. Caso tenha dúvida vá no Readme inical da Organização Princial!"
@@ -47,25 +47,25 @@ jobs:
       - name: 📋 Verificando se o arquivo '.deploy.env' está com as informações obrigatórias necessárias...
         if: success()
         run: |
-          if ! grep -q "NOME_DO_PROJETO=" ".deploy.env"; then
+          if ! grep -q "NOME_DO_PROJETO=" "neptus-frontend/.deploy.env"; then
             echo "::error::⛔ Pipeline interrompida. Você precisa adicionar a variável 'NOME_DO_PROJETO' em seu arquivo: .deploy.env ."
             exit 1
           fi
           
 
-          if ! grep -q "DOCKER_USERNAME=" ".deploy.env"; then
+          if ! grep -q "DOCKER_USERNAME=" "neptus-frontend/.deploy.env"; then
             echo "::error::⛔ Pipeline interrompida. Você precisa adicionar a variável 'DOCKER_USERNAME' em seu arquivo: .deploy.env ."
             exit 1
           fi
           
 
-          if ! grep -q "DOCKER_HUB_REPOSITORY_NAME=" ".deploy.env"; then
+          if ! grep -q "DOCKER_HUB_REPOSITORY_NAME=" "neptus-frontend/.deploy.env"; then
             echo "::error::⛔ Pipeline interrompida. Você precisa adicionar a variável 'DOCKER_HUB_REPOSITORY_NAME' em seu arquivo: .deploy.env ."
             exit 1
           fi
           
 
-          if ! grep -q "DOCKER_TOKEN_ACCESS=" ".deploy.env"; then
+          if ! grep -q "DOCKER_TOKEN_ACCESS=" "neptus-frontend/.deploy.env"; then
             echo "::error::⛔ Pipeline interrompida. Você precisa adicionar a variável 'DOCKER_TOKEN_ACCESS' em seu arquivo: .deploy.env ."
             exit 1
           fi
@@ -142,10 +142,10 @@ jobs:
       - name: Preparando tudo para a criação da Imagem da aplicação
         run: |
           resolved_env=".build.resolved.env"
-          cp .build.env $resolved_env
+          cp neptus-frontend/.build.env neptus-frontend/$resolved_env
 
           # Extraindo os placeholders no formato @NOME_SEGREDO@
-          vars=$(grep -oE '@[A-Z0-9_]+@' .build.env | tr -d '@' | sort -u)
+          vars=$(grep -oE '@[A-Z0-9_]+@' neptus-frontend/.build.env | tr -d '@' | sort -u)
 
           # Secrets disponíveis em JSON
           ALL_SECRETS='${{ toJson(secrets) }}'
@@ -157,7 +157,7 @@ jobs:
               exit 1
             fi
 
-            sed -i "s|@$var@|$value|g" $resolved_env
+            sed -i "s|@$var@|$value|g" neptus-frontend/$resolved_env
           done
 
 
@@ -165,10 +165,10 @@ jobs:
         id: preparando-arquivo-deploy-secrets
         run: |
           resolved_deploy_env=".deploy.resolved.env"
-          cp .deploy.env $resolved_deploy_env
+          cp neptus-frontend/.deploy.env neptus-frontend/$resolved_deploy_env
 
           # Extraindo os placeholders no formato @NOME_SEGREDO@
-          vars=$(grep -oE '@[A-Z0-9_]+@' .deploy.env | tr -d '@' | sort -u)
+          vars=$(grep -oE '@[A-Z0-9_]+@' neptus-frontend/.deploy.env | tr -d '@' | sort -u)
 
           # Secrets disponíveis em JSON
           ALL_SECRETS='${{ toJson(secrets) }}'
@@ -180,7 +180,7 @@ jobs:
               exit 1
             fi
 
-            sed -i "s|@$var@|$value|g" $resolved_deploy_env
+            sed -i "s|@$var@|$value|g" neptus-frontend/$resolved_deploy_env
             echo "${var}=${value}" >> $GITHUB_OUTPUT
           done
 
@@ -194,7 +194,7 @@ jobs:
                 # echo "${key}=${value}"
               echo "${key}=${value}" >> $GITHUB_OUTPUT
             fi
-          done < .deploy.env
+          done < neptus-frontend/.deploy.env
 
 
       - name: ⛴️ Login no Docker Hub
@@ -208,8 +208,8 @@ jobs:
         id: push-image-docker
         uses: docker/build-push-action@v6.18.0
         with:
-          context: .
-          file: ./Prod.dockerfile
+          context: ./neptus-frontend
+          file: ./neptus-frontend/Prod.dockerfile
           build-args:
             ENV_FILE=./.build.resolved.env
           push: true
@@ -229,8 +229,8 @@ jobs:
           PROJETO_PATH="projetos/$NOME_PROJETO/${{ steps.deploy_env.outputs.DOCKER_HUB_REPOSITORY_NAME }}"
           
           NOVA_SECRET="${DOCKER_USER}_DOCKER_TOKEN_ACCESS"
-          sed -i "s/DOCKER_TOKEN_ACCESS=@[^@]*@/DOCKER_TOKEN_ACCESS=@${NOVA_SECRET}@/g" .deploy.env
-          echo -e "\nTAG=$IMAGE_TAG" >> .deploy.env
+          sed -i "s/DOCKER_TOKEN_ACCESS=@[^@]*@/DOCKER_TOKEN_ACCESS=@${NOVA_SECRET}@/g" neptus-frontend/.deploy.env
+          echo -e "\nTAG=$IMAGE_TAG" >> neptus-frontend/.deploy.env
 
 
           echo ${{ secrets.TAG_GITHUB_TOKEN }}   | gh auth login --with-token
@@ -271,7 +271,7 @@ jobs:
 
           # Copiar arquivo
           echo "📄 Copiando .deploy.env para $PROJETO_PATH/"
-          cp ../.deploy.env "$PROJETO_PATH/"        
+          cp ../neptus-frontend/.deploy.env "$PROJETO_PATH/"
 
 
           # Commit e push
