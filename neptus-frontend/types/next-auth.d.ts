@@ -1,5 +1,7 @@
 // Patch para resolver incompatibilidade de tipos entre NextAuth e Next.js 15
 
+export {};
+
 declare module "@auth/core/lib/utils/cookie.js" {
   export interface RequestInternal {
     url?: string;
